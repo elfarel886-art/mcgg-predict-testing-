@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCGG S8 Predictor — Prediksi Rotasi Musuh Magic Chess: Go Go</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      backdrop-filter: blur(10px);
+    }
+    .gold-glow {
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.15);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    body.floatee-compact #app {
+      padding: 0.5rem;
+      gap: 0.5rem;
+    }
+    body.floatee-compact header {
+      padding: 0.65rem 0.75rem;
+      border-radius: 0.9rem;
+    }
+    body.floatee-compact .floatee-hide {
+      display: none !important;
+    }
+    body.floatee-compact .glass-card {
+      border-radius: 0.9rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+          <i data-lucide="swords" class="w-6 h-6 text-slate-950"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">MCGG S8 Predictor</h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Season 8 · Grand Magic Clash
+            </span>
+          </div>
+          <p class="floatee-hide text-xs sm:text-sm text-slate-400 mt-0.5">
+            Pelacak rotasi &amp; pola rantai lawan Magic Chess: Go Go secara real-time
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" id="btn-tab-tracker" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-sky-500 text-slate-950">
+          <i data-lucide="radar" class="w-4 h-4"></i>
+          <span>Pelacak</span>
+        </button>
+        <button type="button" id="btn-tab-guide" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Panduan Pola</span>
+        </button>
+        <button type="button" id="btn-float-mode" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/35 hover:bg-amber-500/30">
+          <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+          <span>Mengambang</span>
+        </button>
+        <button type="button" id="btn-floatee-mode" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>Floatee</span>
+        </button>
+        <div class="h-5 w-px bg-slate-700/80 hidden sm:block mx-0.5"></div>
+        <button type="button" id="btn-demo" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 transition flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Coba Demo</span>
+        </button>
+        <button type="button" id="btn-undo" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+          <span>Undo</span>
+        </button>
+        <button type="button" id="btn-reset" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition flex items-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Mini-Window Widget -->
+    <aside id="floating-widget" class="hidden fixed bottom-4 right-4 z-40 select-none touch-none"></aside>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-area" class="hidden fixed bottom-4 right-4 z-50 max-w-sm"></div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-card rounded-2xl max-w-sm w-full p-5 space-y-4 border border-slate-700">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Reset Pertandingan?</h3>
+            <p class="text-xs text-slate-400">Semua riwayat ronde dan status eliminasi akan dikembalikan ke Ronde 1.</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Batal</button>
+          <button type="button" id="btn-confirm-reset" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500 transition">Ya, Reset Match</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRACKER VIEW -->
+    <main id="view-tracker" class="space-y-5">
+      <!-- Status Strip -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Ronde Saat Ini</div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="stat-round" class="text-2xl font-extrabold text-white">Ronde 1</span>
+            <span id="stat-phase" class="text-xs font-semibold text-amber-400">Early Game</span>
+          </div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Pemain Hidup</div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="stat-alive" class="text-2xl font-extrabold text-emerald-400">8 / 8</span>
+            <span id="stat-alive-note" class="text-xs text-slate-400">Lobby Penuh</span>
+          </div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Sisa di Siklus Ini</div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="stat-unfaced" class="text-2xl font-extrabold text-sky-400">7</span>
+            <span class="text-xs text-slate-400">lawan belum ditemui</span>
+          </div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Mode Prediksi</div>
+          <div id="stat-mode" class="mt-1 text-sm sm:text-base font-bold text-indigo-300 truncate">Pool Acak Awal</div>
+        </div>
+      </section>
+
+      <!-- Main 2-Column Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left/Main Column (7 cols) -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Primary Prediction Card -->
+          <section id="prediction-card" class="glass-card gold-glow rounded-2xl p-4 sm:p-5 space-y-4 border border-amber-500/30">
+            <!-- Rendered by JS -->
+          </section>
+
+          <!-- Chain Observation Card (Contextual for R2-R6) -->
+          <section id="chain-card" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border border-indigo-500/25">
+            <!-- Rendered by JS -->
+          </section>
+
+          <!-- Record Current Round Matchup -->
+          <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="crosshair" class="w-4 h-4 text-sky-400"></i>
+                  <span>Catat Lawan di <span id="record-round-label" class="text-sky-400">Ronde 1</span></span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Klik nama lawan yang baru saja kamu hadapi untuk memajukan ronde.</p>
+              </div>
+            </div>
+            <div id="record-buttons-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column (5 cols): Lobby Players & History -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Lobby Players -->
+          <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+                  <span>Daftar Lawan di Lobby</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Ubah nama/sinergi agar mudah diingat, klik <strong>KO</strong> jika gugur.</p>
+              </div>
+            </div>
+            <div id="lobby-players-list" class="space-y-2">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+
+          <!-- Match History -->
+          <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+                <span>Riwayat Pertemuan</span>
+              </h2>
+              <span id="history-count" class="text-xs text-slate-400">0 ronde tercatat</span>
+            </div>
+            <div id="history-list" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- GUIDE VIEW -->
+    <main id="view-guide" class="hidden space-y-5">
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-white">Cara Kerja Prediksi Lawan di Magic Chess: Go Go</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Algoritma pelacak ini mengikuti pola rotasi lobby 8 pemain di MCGG sehingga kamu bisa menyiapkan positioning &amp; counter sebelum ronde dimulai.
+            </p>
+          </div>
+          <button type="button" id="btn-back-tracker" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 hover:bg-sky-400 transition">
+            Kembali ke Pelacak
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2">
+            <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+              <span>1. Ronde Acak (Ronde 1, 2, dan 4)</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Pada Ronde 1, 2, dan 4, sistem masih memilih lawan secara acak dari pool pemain yang belum kamu temui. Gunakan fase ini untuk mencatat siapa melawan siapa di papan skor/lobby.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2">
+            <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span>2. Pola Rantai (Ronde 3, 5, dan 6)</span>
+            </div>
+            <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc list-inside">
+              <li><strong>Ronde 3:</strong> Kamu cenderung melawan siapa yang dilawan <strong>lawan R1-mu</strong> di <strong>Ronde 2</strong>.</li>
+              <li><strong>Ronde 5:</strong> Kamu cenderung melawan siapa yang dilawan <strong>lawan R1-mu</strong> di <strong>Ronde 4</strong>.</li>
+              <li><strong>Ronde 6:</strong> Kamu cenderung melawan siapa yang dilawan <strong>lawan R3-mu</strong> di <strong>Ronde 5</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2">
+            <div class="flex items-center gap-2 text-sky-400 font-bold text-sm">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+              <span>3. Ronde 7 &amp; Pengulangan (Ronde 8+)</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Di <strong>Ronde 7</strong>, tersisa 1 pemain yang belum pernah kamu hadapi. Mulai <strong>Ronde 8 ke atas</strong>, urutan lawan biasanya berulang (R8 = lawan R1, R9 = lawan R2, R10 = lawan R3) selama belum ada pemain yang tereliminasi.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2">
+            <div class="flex items-center gap-2 text-rose-400 font-bold text-sm">
+              <i data-lucide="skull" class="w-4 h-4"></i>
+              <span>4. Reset Eliminasi &amp; Top 3</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Setiap kali ada pemain yang gugur (<strong>KO</strong>), sistem melakukan pengacakan ulang pool lawan. Di <strong>Top 3</strong> (sisa kamu + 2 lawan), pola akan bergantian agar kamu tidak langsung bertemu lawan yang sama berturut-turut.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 p-4 space-y-1.5">
+          <div class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-2">
+            <i data-lucide="lightbulb" class="w-4 h-4"></i>
+            <span>Tips Scouting Season 8 (Grand Magic Clash)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Saat prediksi menunjukkan target dengan peluang tinggi, intip board pemain tersebut sebelum fase persiapan habis: cek posisi carry sinergi meta seperti <strong>Fairy Tail</strong>, <strong>Frost Rider</strong>, <strong>Dawnbringer</strong>, atau <strong>Echomancer</strong> agar hero frontline dan crowd control milikmu menghadap ke arah yang tepat.
+          </p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'mcgg_s8_predictor_state_v1';
+      const S8_SYNERGY_PRESETS = [
+        '', 'Fairy Tail', 'Frost Rider', 'Scavenger', 'Dawnbringer',
+        'Echomancer', 'Marksman', 'Guardian', 'Assassin', 'Mage'
+      ];
+
+      function createDefaultState() {
+        return {
+          currentRound: 1,
+          activeTab: 'tracker',
+          floatingMode: false,
+          floatingMinimized: false,
+          floatingTab: 'pred',
+          floateeMode: window.innerWidth <= 430,
+          floatPos: { x: null, y: null },
+          lastResetRound: 0,
+          opponents: Array.from({ length: 7 }, (_, i) => ({
+            id: i + 1,
+            name: `Pemain ${i + 1}`,
+            tag: '',
+            alive: true,
+            eliminatedAtRound: null
+          })),
+          myMatches: {},
+          chainObservations: {
+            r1OppInR2: null,
+            r1OppInR4: null,
+            r3OppInR5: null
+          }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.opponents) || parsed.opponents.length !== 7) {
+            return createDefaultState();
+          }
+          return {
+            ...createDefaultState(),
+            ...parsed,
+            chainObservations: {
+              ...createDefaultState().chainObservations,
+              ...(parsed.chainObservations || {})
+            }
+          };
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function showToast(msg, tone = 'info') {
+        const el = document.getElementById('toast-area');
+        const colors = {
+          info: 'bg-slate-800 border-sky-500/40 text-sky-200',
+          success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+          warn: 'bg-amber-950/90 border-amber-500/40 text-amber-200'
+        };
+        el.className = `fixed bottom-4 right-4 z-50 max-w-sm px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium shadow-xl ${colors[tone] || colors.info}`;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function getOpponent(id) {
+        return state.opponents.find(o => o.id === Number(id)) || null;
+      }
+
+      function getAliveOpponents() {
+        return state.opponents.filter(o => o.alive);
+      }
+
+      function getPhaseLabel(round, aliveCount) {
+        if (aliveCount <= 1) return '1v1 Final';
+        if (aliveCount === 2) return 'Top 3';
+        if (aliveCount === 3) return 'Top 4';
+        if (round <= 4) return 'Early Game';
+        if (round <= 9) return 'Mid Game';
+        return 'Late Game';
+      }
+
+      function getRoundType(round) {
+        if (state.lastResetRound > 0 && round > state.lastResetRound) return 'Pasca-KO';
+        if (round === 1 || round === 2 || round === 4) return 'Acak';
+        if (round === 3 || round === 5 || round === 6) return 'Pola Rantai';
+        if (round === 7) return 'Sisa Siklus';
+        return 'Pengulangan';
+      }
+
+      function computePrediction() {
+        const alive = getAliveOpponents();
+        const r = state.currentRound;
+        const prevOppId = state.myMatches[r - 1] ? Number(state.myMatches[r - 1]) : null;
+
+        if (alive.length === 0) {
+          return {
+            mode: 'Lobby Selesai',
+            primary: null,
+            confidence: 'Selesai',
+            reason: 'Semua lawan telah tereliminasi. Selamat, kamu memenangkan pertandingan!',
+            candidates: []
+          };
+        }
+
+        if (alive.length === 1) {
+          return {
+            mode: '1v1 Final',
+            primary: { opp: alive[0], pct: 100 },
+            confidence: 'Pasti (100%)',
+            reason: `Hanya tersisa ${alive[0].name} di lobby. Kamu pasti menghadapinya di Ronde ${r}.`,
+            candidates: [{ opp: alive[0], pct: 100 }]
+          };
+        }
+
+        // Determine opponents already faced in current active pool cycle
+        const startRound = state.lastResetRound + 1;
+        const facedIdsInWindow = [];
+        for (let i = startRound; i < r; i++) {
+          if (state.myMatches[i]) facedIdsInWindow.push(Number(state.myMatches[i]));
+        }
+
+        // If full cycle of alive opponents completed, wrap around modulo alive.length
+        const aliveIds = new Set(alive.map(o => o.id));
+        const recentFacedUnique = [];
+        for (let i = facedIdsInWindow.length - 1; i >= 0; i--) {
+          const id = facedIdsInWindow[i];
+          if (aliveIds.has(id) && !recentFacedUnique.includes(id)) {
+            recentFacedUnique.push(id);
+          }
+          if (recentFacedUnique.length >= alive.length) break;
+        }
+
+        let unfaced = alive.filter(o => !recentFacedUnique.includes(o.id));
+        if (unfaced.length === 0) {
+          // New mini-cycle starts; exclude immediate previous opponent when >1 alive
+          unfaced = alive.filter(o => o.id !== prevOppId);
+          if (unfaced.length === 0) unfaced = [...alive];
+        }
+
+        const noElimYet = state.lastResetRound === 0 && alive.length === 7;
+
+        // Check specific MCGG Chain & Cycle Rules when no elimination reset has disrupted the 7-player cycle
+        if (noElimYet) {
+          if (r === 3 && state.chainObservations.r1OppInR2) {
+            const target = getOpponent(state.chainObservations.r1OppInR2);
+            const r1Opp = getOpponent(state.myMatches[1]);
+            if (target && target.alive) {
+              const others = unfaced.filter(o => o.id !== target.id);
+              const otherPct = others.length ? Math.round(25 / others.length) : 0;
+              return {
+                mode: 'Pola Rantai (R1 → R2)',
+                primary: { opp: target, pct: others.length ? 75 : 100 },
+                confidence: 'Tinggi (Rantai R3)',
+                reason: `Lawan Ronde 1-mu (${r1Opp ? r1Opp.name : 'Lawan R1'}) bertemu ${target.name} di Ronde 2. Sesuai rantai MCGG, kamu diprediksi melawan ${target.name}.`,
+                candidates: [{ opp: target, pct: others.length ? 75 : 100 }, ...others.map(o => ({ opp: o, pct: otherPct }))]
+              };
+            }
+          }
+
+          if (r === 5 && state.chainObservations.r1OppInR4) {
+            const target = getOpponent(state.chainObservations.r1OppInR4);
+            const r1Opp = getOpponent(state.myMatches[1]);
+            if (target && target.alive) {
+              const others = unfaced.filter(o => o.id !== target.id);
+              const otherPct = others.length ? Math.round(25 / others.length) : 0;
+              return {
+                mode: 'Pola Rantai (R1 → R4)',
+                primary: { opp: target, pct: others.length ? 75 : 100 },
+                confidence: 'Tinggi (Rantai R5)',
+                reason: `Lawan Ronde 1-mu (${r1Opp ? r1Opp.name : 'Lawan R1'}) bertemu ${target.name} di Ronde 4. Kamu diprediksi melawan ${target.name} di Ronde 5.`,
+                candidates: [{ opp: target, pct: others.length ? 75 : 100 }, ...others.map(o => ({ opp: o, pct: otherPct }))]
+              };
+            }
+          }
+
+          if (r === 6 && state.chainObservations.r3OppInR5) {
+            const target = getOpponent(state.chainObservations.r3OppInR5);
+            const r3Opp = getOpponent(state.myMatches[3]);
+            if (target && target.alive) {
+              const others = unfaced.filter(o => o.id !== target.id);
+              const otherPct = others.length ? Math.round(25 / others.length) : 0;
+              return {
+                mode: 'Pola Rantai (R3 → R5)',
+                primary: { opp: target, pct: others.length ? 75 : 100 },
+                confidence: 'Tinggi (Rantai R6)',
+                reason: `Lawan Ronde 3-mu (${r3Opp ? r3Opp.name : 'Lawan R3'}) bertemu ${target.name} di Ronde 5. Kamu diprediksi melawan ${target.name} di Ronde 6.`,
+                candidates: [{ opp: target, pct: others.length ? 75 : 100 }, ...others.map(o => ({ opp: o, pct: otherPct }))]
+              };
+            }
+          }
+
+          if (r === 7 && unfaced.length === 1) {
+            const target = unfaced[0];
+            return {
+              mode: 'Sisa 1 Lawan',
+              primary: { opp: target, pct: 100 },
+              confidence: 'Sangat Tinggi',
+              reason: `Semua 6 lawan lainnya sudah kamu hadapi di Ronde 1–6. ${target.name} adalah satu-satunya yang tersisa di siklus pertama.`,
+              candidates: [{ opp: target, pct: 100 }]
+            };
+          }
+
+          if (r >= 8) {
+            const mirrorRound = r - 7;
+            const mirrorOpp = state.myMatches[mirrorRound] ? getOpponent(state.myMatches[mirrorRound]) : null;
+            if (mirrorOpp && mirrorOpp.alive) {
+              const others = alive.filter(o => o.id !== mirrorOpp.id && o.id !== prevOppId);
+              const otherPct = others.length ? Math.round(20 / others.length) : 0;
+              return {
+                mode: `Pengulangan R${mirrorRound}`,
+                primary: { opp: mirrorOpp, pct: 80 },
+                confidence: 'Tinggi (Siklus Berulang)',
+                reason: `Belum ada eliminasi sejak awal—setelah Ronde 7, urutan lawan mengulang Ronde ${mirrorRound} (${mirrorOpp.name}).`,
+                candidates: [{ opp: mirrorOpp, pct: 80 }, ...others.map(o => ({ opp: o, pct: otherPct }))]
+              };
+            }
+          }
+        }
+
+        // Top 3 special rotation (2 alive opponents)
+        if (alive.length === 2) {
+          const preferred = alive.find(o => o.id !== prevOppId) || alive[0];
+          const other = alive.find(o => o.id !== preferred.id);
+          return {
+            mode: 'Rotasi Top 3',
+            primary: { opp: preferred, pct: 85 },
+            confidence: 'Tinggi (Top 3)',
+            reason: prevOppId
+              ? `Di Top 3, kamu baru saja melawan ${getOpponent(prevOppId)?.name || 'lawan sebelumnya'}. Sistem merotasi ke ${preferred.name} (atau clone).`
+              : `Tersisa 2 lawan di Top 3. Siapkan positioning untuk ${preferred.name} dan ${other ? other.name : ''}.`,
+            candidates: other ? [{ opp: preferred, pct: 85 }, { opp: other, pct: 15 }] : [{ opp: preferred, pct: 100 }]
+          };
+        }
+
+        // Default pool-without-replacement probabilities
+        const filteredPool = unfaced.filter(o => o.id !== prevOppId);
+        const pool = filteredPool.length > 0 ? filteredPool : unfaced;
+        const pct = Math.round(100 / pool.length);
+
+        let reason = '';
+        if (r === 1 || r === 2 || r === 4) {
+          reason = `Ronde ${r} dipilih secara acak oleh sistem dari ${pool.length} lawan yang belum ditemui di siklus ini.`;
+        } else if (state.lastResetRound > 0) {
+          reason = `Pool diacak ulang setelah eliminasi di Ronde ${state.lastResetRound}. Tersisa ${pool.length} kandidat aktif di siklus baru.`;
+        } else {
+          reason = `Tersisa ${pool.length} lawan yang belum kamu temui. Isi pengamatan Pola Rantai di bawah untuk mempersempit prediksi.`;
+        }
+
+        return {
+          mode: state.lastResetRound > 0 ? 'Pool Pasca-Eliminasi' : (r <= 4 ? 'Pool Acak Awal' : 'Pool Tersisa'),
+          primary: pool.length === 1 ? { opp: pool[0], pct: 100 } : null,
+          confidence: pool.length === 1 ? 'Pasti (100%)' : `${pct}% per kandidat`,
+          reason,
+          candidates: pool.map(o => ({ opp: o, pct }))
+        };
+      }
+
+      function render() {
+        const alive = getAliveOpponents();
+        const pred = computePrediction();
+
+        // Floatee Compact Mode
+        const btnFloatee = document.getElementById('btn-floatee-mode');
+        if (state.floateeMode) {
+          document.body.classList.add('floatee-compact');
+          btnFloatee.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-emerald-400 text-slate-950';
+        } else {
+          document.body.classList.remove('floatee-compact');
+          btnFloatee.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30';
+        }
+
+        // Tabs
+        const btnTracker = document.getElementById('btn-tab-tracker');
+        const btnGuide = document.getElementById('btn-tab-guide');
+        const viewTracker = document.getElementById('view-tracker');
+        const viewGuide = document.getElementById('view-guide');
+        if (state.activeTab === 'tracker') {
+          viewTracker.classList.remove('hidden');
+          viewGuide.classList.add('hidden');
+          btnTracker.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-sky-500 text-slate-950';
+          btnGuide.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700';
+        } else {
+          viewTracker.classList.add('hidden');
+          viewGuide.classList.remove('hidden');
+          btnGuide.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-sky-500 text-slate-950';
+          btnTracker.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700';
+        }
+
+        // Undo button
+        document.getElementById('btn-undo').disabled = state.currentRound <= 1;
+
+        // Top stats
+        document.getElementById('stat-round').textContent = `Ronde ${state.currentRound}`;
+        document.getElementById('stat-phase').textContent = getPhaseLabel(state.currentRound, alive.length);
+        document.getElementById('stat-alive').textContent = `${alive.length + 1} / 8`;
+        document.getElementById('stat-alive-note').textContent = alive.length === 7 ? 'Lobby Penuh' : `${alive.length} Lawan Aktif`;
+        document.getElementById('stat-unfaced').textContent = String(pred.candidates.length);
+        document.getElementById('stat-mode').textContent = pred.mode;
+        document.getElementById('record-round-label').textContent = `Ronde ${state.currentRound}`;
+
+        // Render Prediction Card
+        const predCard = document.getElementById('prediction-card');
+        if (pred.primary) {
+          const tagHtml = pred.primary.opp.tag
+            ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold">${escapeHtml(pred.primary.opp.tag)}</span>`
+            : '';
+          const otherCandidates = pred.candidates.filter(c => c.opp.id !== pred.primary.opp.id);
+          predCard.innerHTML = `
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                  <i data-lucide="target" class="w-4 h-4"></i>
+                  <span>Prediksi Lawan Ronde ${state.currentRound}</span>
+                </div>
+                <div class="mt-2 flex items-center gap-2.5 flex-wrap">
+                  <span class="text-2xl sm:text-3xl font-extrabold text-white">${escapeHtml(pred.primary.opp.name)}</span>
+                  ${tagHtml}
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                  <span>${pred.primary.pct}% Peluang</span>
+                  <span>·</span>
+                  <span>${escapeHtml(pred.confidence)}</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/60 rounded-xl p-3 border border-slate-800">
+              ${escapeHtml(pred.reason)}
+            </p>
+            ${otherCandidates.length > 0 ? `
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kandidat Cadangan di Pool</div>
+                <div class="flex flex-wrap gap-2">
+                  ${otherCandidates.map(c => `
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs text-slate-300">
+                      ${escapeHtml(c.opp.name)} <span class="text-slate-400">(${c.pct}%)</span>
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          `;
+        } else {
+          predCard.innerHTML = `
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                  <i data-lucide="radar" class="w-4 h-4"></i>
+                  <span>Kandidat Lawan Ronde ${state.currentRound}</span>
+                </div>
+                <div class="mt-1 text-lg sm:text-xl font-bold text-white">
+                  ${pred.candidates.length > 0 ? `${pred.candidates.length} Kandidat Tersisa` : 'Lobby Selesai'}
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold">
+                ${escapeHtml(pred.confidence)}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/60 rounded-xl p-3 border border-slate-800">
+              ${escapeHtml(pred.reason)}
+            </p>
+            ${pred.candidates.length > 0 ? `
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                ${pred.candidates.map(c => `
+                  <div class="px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-white truncate">${escapeHtml(c.opp.name)}</div>
+                      ${c.opp.tag ? `<div class="text-[11px] text-amber-300/90 truncate">${escapeHtml(c.opp.tag)}</div>` : ''}
+                    </div>
+                    <span class="text-xs font-bold text-sky-400 shrink-0">${c.pct}%</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          `;
+        }
+
+        // Render Chain Observation Card
+        renderChainCard(alive);
+
+        // Render Record Round Buttons
+        const recGrid = document.getElementById('record-buttons-grid');
+        if (alive.length === 0) {
+          recGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Semua lawan sudah KO. Klik <strong>Reset</strong> untuk memulai pertandingan baru.</div>`;
+        } else {
+          const primaryId = pred.primary ? pred.primary.opp.id : null;
+          recGrid.innerHTML = alive.map(opp => {
+            const isPredicted = primaryId === opp.id;
+            const baseCls = isPredicted
+              ? 'bg-amber-500/15 border-amber-400/60 hover:bg-amber-500/25 text-white'
+              : 'bg-slate-800/80 border-slate-700 hover:bg-slate-700/80 text-slate-200';
+            return `
+              <button type="button" data-record-opp="${opp.id}" class="p-3 rounded-xl border text-left transition flex flex-col gap-1 ${baseCls}">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span class="text-xs sm:text-sm font-bold truncate">${escapeHtml(opp.name)}</span>
+                  ${isPredicted ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400 text-slate-950 shrink-0">TARGET</span>' : ''}
+                </div>
+                <span class="text-[11px] text-slate-400 truncate">${opp.tag ? escapeHtml(opp.tag) : 'Klik untuk catat'}</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Render Lobby Players List
+        const lobbyList = document.getElementById('lobby-players-list');
+        lobbyList.innerHTML = state.opponents.map(opp => {
+          const rowOpacity = opp.alive ? '' : 'opacity-55';
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800 flex items-center gap-2 ${rowOpacity}">
+              <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${opp.alive ? 'bg-slate-800 text-sky-300' : 'bg-rose-950 text-rose-400'}">
+                ${opp.id}
+              </span>
+              <input
+                type="text"
+                value="${escapeAttr(opp.name)}"
+                data-edit-name="${opp.id}"
+                aria-label="Nama Pemain ${opp.id}"
+                class="min-w-0 flex-1 bg-slate-950/60 border border-slate-700/70 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-sky-500"
+              />
+              <select
+                data-edit-tag="${opp.id}"
+                aria-label="Sinergi Pemain ${opp.id}"
+                class="w-28 sm:w-32 bg-slate-950/60 border border-slate-700/70 rounded-lg px-2 py-1.5 text-xs text-amber-300 focus:outline-none focus:border-amber-500"
+              >
+                ${S8_SYNERGY_PRESETS.map(preset => `
+                  <option value="${escapeAttr(preset)}" ${opp.tag === preset ? 'selected' : ''}>${preset || 'Sinergi...'}</option>
+                `).join('')}
+              </select>
+              <button
+                type="button"
+                data-toggle-ko="${opp.id}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${opp.alive
+                  ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25'
+                  : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25'}"
+              >
+                ${opp.alive ? 'KO' : 'Hidupkan'}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        // Render History
+        const rounds = Object.keys(state.myMatches).map(Number).sort((a, b) => b - a);
+        document.getElementById('history-count').textContent = `${rounds.length} ronde tercatat`;
+        const histEl = document.getElementById('history-list');
+        if (rounds.length === 0) {
+          histEl.innerHTML = `<div class="text-xs text-slate-500 py-6 text-center">Belum ada ronde tercatat. Pilih lawanmu di Ronde 1 untuk memulai.</div>`;
+        } else {
+          histEl.innerHTML = rounds.map(r => {
+            const opp = getOpponent(state.myMatches[r]);
+            const rType = getRoundType(r);
+            return `
+              <div class="px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-bold shrink-0">R${r}</span>
+                  <span class="font-semibold text-white truncate">${opp ? escapeHtml(opp.name) : 'Tidak diketahui'}</span>
+                  ${opp && opp.tag ? `<span class="text-[11px] text-amber-300/80 truncate hidden sm:inline">(${escapeHtml(opp.tag)})</span>` : ''}
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 text-[11px] font-medium shrink-0">${rType}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        renderFloatingWidget(pred, alive);
+
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      function renderFloatingWidget(pred, alive) {
+        const fw = document.getElementById('floating-widget');
+        const btnFloat = document.getElementById('btn-float-mode');
+        if (!state.floatingMode) {
+          fw.classList.add('hidden');
+          btnFloat.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/35 hover:bg-amber-500/30';
+          return;
+        }
+
+        fw.classList.remove('hidden');
+        btnFloat.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-400 text-slate-950';
+
+        if (state.floatPos && state.floatPos.x !== null && state.floatPos.y !== null) {
+          fw.style.left = state.floatPos.x + 'px';
+          fw.style.top = state.floatPos.y + 'px';
+          fw.style.right = 'auto';
+          fw.style.bottom = 'auto';
+        } else {
+          fw.style.left = '';
+          fw.style.top = '';
+          fw.style.right = '1rem';
+          fw.style.bottom = '1rem';
+        }
+
+        const primaryText = pred.primary
+          ? `${escapeHtml(pred.primary.opp.name)} (${pred.primary.pct}%)`
+          : (pred.candidates.length > 0 ? `${pred.candidates.length} Kandidat` : 'Selesai');
+        const primaryId = pred.primary ? pred.primary.opp.id : null;
+        const isOpen = !state.floatingMinimized;
+        const fTab = state.floatingTab || 'pred';
+
+        const r1Opp = state.myMatches[1] ? getOpponent(state.myMatches[1]) : null;
+        const r3Opp = state.myMatches[3] ? getOpponent(state.myMatches[3]) : null;
+        const canChain = r1Opp && state.lastResetRound === 0 && alive.length === 7;
+
+        const makeFloatChainSelect = (key, label, value, excludeId) => {
+          const opts = state.opponents
+            .filter(o => o.id !== excludeId)
+            .map(o => `<option value="${o.id}" ${Number(value) === o.id ? 'selected' : ''}>${escapeHtml(o.name)}</option>`)
+            .join('');
+          return `
+            <div class="space-y-1">
+              <label class="block text-[10px] font-medium text-slate-300">${label}</label>
+              <select data-float-chain="${key}" class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-indigo-400">
+                <option value="">-- Belum diamati --</option>
+                ${opts}
+              </select>
+            </div>
+          `;
+        };
+
+        const rounds = Object.keys(state.myMatches).map(Number).sort((a, b) => b - a);
+
+        let bodyHtml = '';
+        if (fTab === 'pred') {
+          bodyHtml = `
+            <div class="space-y-3">
+              <div class="rounded-xl bg-slate-900/80 border border-amber-500/30 p-2.5 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Prediksi R${state.currentRound} · ${escapeHtml(pred.mode)}</span>
+                  <span class="text-[10px] text-slate-400">Creep dilewati</span>
+                </div>
+                <div class="text-sm font-extrabold text-white truncate">${primaryText}</div>
+                <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(pred.reason)}</p>
+                ${pred.candidates.length > 1 ? `
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    ${pred.candidates.map(c => `
+                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 border border-slate-700">
+                        ${escapeHtml(c.opp.name)} ${c.pct}%
+                      </span>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              ${canChain ? `
+                <div class="rounded-xl bg-indigo-950/35 border border-indigo-500/30 p-2.5 space-y-2">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Pola Rantai (Lawan R1: ${escapeHtml(r1Opp.name)})</div>
+                  <div class="grid grid-cols-1 gap-1.5">
+                    ${makeFloatChainSelect('r1OppInR2', `R2: ${escapeHtml(r1Opp.name)} lawan siapa? → R3`, state.chainObservations.r1OppInR2, r1Opp.id)}
+                    ${makeFloatChainSelect('r1OppInR4', `R4: ${escapeHtml(r1Opp.name)} lawan siapa? → R5`, state.chainObservations.r1OppInR4, r1Opp.id)}
+                    ${r3Opp ? makeFloatChainSelect('r3OppInR5', `R5: ${escapeHtml(r3Opp.name)} lawan siapa? → R6`, state.chainObservations.r3OppInR5, r3Opp.id) : ''}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-semibold text-slate-300">Catat Lawan R${state.currentRound}:</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${alive.length === 0
+                    ? '<div class="col-span-2 text-[11px] text-slate-400 text-center py-1">Lobby selesai</div>'
+                    : alive.map(o => `
+                      <button type="button" data-float-record="${o.id}" class="px-2.5 py-1.5 rounded-lg border text-left text-xs font-semibold truncate transition ${primaryId === o.id
+                        ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+                        : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700'}">
+                        ${escapeHtml(o.name)}
+                      </button>
+                    `).join('')}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-800">
+                <button type="button" id="btn-float-undo" ${state.currentRound <= 1 ? 'disabled' : ''} class="flex-1 px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 text-[11px] font-semibold">Undo</button>
+                <button type="button" id="btn-float-demo" class="flex-1 px-2 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 text-[11px] font-semibold">Demo</button>
+                <button type="button" id="btn-float-reset" class="flex-1 px-2 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold">Reset</button>
+              </div>
+            </div>
+          `;
+        } else if (fTab === 'lobby') {
+          bodyHtml = `
+            <div class="space-y-2">
+              <div class="text-[11px] text-slate-400">Edit nama/sinergi atau klik <strong class="text-rose-300">KO</strong> saat lawan gugur:</div>
+              ${state.opponents.map(opp => `
+                <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-1.5 ${opp.alive ? '' : 'opacity-55'}">
+                  <input type="text" value="${escapeAttr(opp.name)}" data-float-name="${opp.id}" aria-label="Nama ${opp.id}" class="min-w-0 flex-1 bg-slate-950/70 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-white focus:outline-none focus:border-sky-500" />
+                  <select data-float-tag="${opp.id}" aria-label="Sinergi ${opp.id}" class="w-24 bg-slate-950/70 border border-slate-700 rounded-lg px-1.5 py-1 text-[11px] text-amber-300 focus:outline-none">
+                    ${S8_SYNERGY_PRESETS.map(p => `<option value="${escapeAttr(p)}" ${opp.tag === p ? 'selected' : ''}>${p || 'Sinergi'}</option>`).join('')}
+                  </select>
+                  <button type="button" data-float-ko="${opp.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 ${opp.alive ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
+                    ${opp.alive ? 'KO' : 'Hidup'}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Riwayat Pertemuan</span>
+                <span>${rounds.length} ronde</span>
+              </div>
+              ${rounds.length === 0
+                ? '<div class="text-xs text-slate-500 text-center py-6">Belum ada ronde tercatat.</div>'
+                : rounds.map(r => {
+                  const opp = getOpponent(state.myMatches[r]);
+                  return `
+                    <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between text-[11px]">
+                      <span class="font-semibold text-white"><span class="text-sky-400 mr-1.5">R${r}</span>${opp ? escapeHtml(opp.name) : '-'}</span>
+                      <span class="text-indigo-300">${getRoundType(r)}</span>
+                    </div>
+                  `;
+                }).join('')}
+            </div>
+          `;
+        }
+
+        fw.innerHTML = `
+          <div class="flex flex-col items-end gap-2.5">
+            ${isOpen ? `
+              <div class="glass-card gold-glow rounded-2xl w-80 sm:w-96 border border-amber-400/50 shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
+                <div class="bg-slate-900/95 px-3 py-2 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-bold">R${state.currentRound}</span>
+                    <span class="text-[11px] font-bold text-slate-300">${alive.length + 1}/8 Hidup</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-float-tab="pred" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${fTab === 'pred' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Prediksi</button>
+                    <button type="button" data-float-tab="lobby" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${fTab === 'lobby' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Lobby</button>
+                    <button type="button" data-float-tab="history" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${fTab === 'history' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Riwayat</button>
+                  </div>
+                  <button type="button" id="btn-float-close" title="Matikan Bulatan Mengambang" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="p-3 overflow-y-auto">
+                  ${bodyHtml}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Draggable Circular Floating Bubble (Tap to Open/Close) -->
+            <button
+              type="button"
+              id="btn-float-bubble"
+              data-drag-handle
+              title="${isOpen ? 'Ketuk untuk tutup menu prediksi' : 'Ketuk untuk buka menu prediksi (geser untuk pindah)'}"
+              class="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 text-slate-950 shadow-2xl shadow-amber-500/30 border-2 border-amber-200/80 flex flex-col items-center justify-center cursor-move active:scale-95 transition-transform"
+            >
+              <span class="text-[10px] font-extrabold leading-none tracking-tight">R${state.currentRound}</span>
+              <i data-lucide="${isOpen ? 'chevron-down' : 'swords'}" class="w-5 h-5 mt-0.5"></i>
+            </button>
+          </div>
+        `;
+      }
+
+      function renderChainCard(alive) {
+        const chainCard = document.getElementById('chain-card');
+        const r1Opp = state.myMatches[1] ? getOpponent(state.myMatches[1]) : null;
+        const r3Opp = state.myMatches[3] ? getOpponent(state.myMatches[3]) : null;
+
+        if (!r1Opp || state.lastResetRound > 0 || alive.length < 7) {
+          chainCard.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
+                <i data-lucide="link" class="w-4 h-4"></i>
+                <span>Pelacak Pola Rantai (Ronde 3, 5, 6)</span>
+              </h2>
+              <span class="text-[11px] text-slate-400">Opsional · Akurasi Tinggi</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              ${state.lastResetRound > 0 || alive.length < 7
+                ? 'Karena sudah ada pemain yang tereliminasi (KO), pola rantai awal direset dan sistem beralih ke pelacakan pool aktif.'
+                : 'Catat lawan Ronde 1 terlebih dahulu untuk mengaktifkan input cepat Pola Rantai Ronde 3, 5, dan 6.'}
+            </p>
+          `;
+          return;
+        }
+
+        const makeSelect = (key, label, value, excludeId) => {
+          const options = state.opponents
+            .filter(o => o.id !== excludeId)
+            .map(o => `<option value="${o.id}" ${Number(value) === o.id ? 'selected' : ''}>${escapeHtml(o.name)}</option>`)
+            .join('');
+          return `
+            <div class="space-y-1">
+              <label class="block text-[11px] font-medium text-slate-300">${label}</label>
+              <select data-chain-key="${key}" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400">
+                <option value="">-- Belum diamati --</option>
+                ${options}
+              </select>
+            </div>
+          `;
+        };
+
+        chainCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span>Pengamatan Rantai Lawan (Intip Skor Lobby)</span>
+            </h2>
+            <span class="text-[11px] text-indigo-200/80 bg-indigo-500/15 px-2 py-0.5 rounded-full">Lawan R1: ${escapeHtml(r1Opp.name)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${makeSelect('r1OppInR2', `R2: ${escapeHtml(r1Opp.name)} lawan siapa? → Prediksi R3`, state.chainObservations.r1OppInR2, r1Opp.id)}
+            ${makeSelect('r1OppInR4', `R4: ${escapeHtml(r1Opp.name)} lawan siapa? → Prediksi R5`, state.chainObservations.r1OppInR4, r1Opp.id)}
+            ${r3Opp
+              ? makeSelect('r3OppInR5', `R5: ${escapeHtml(r3Opp.name)} lawan siapa? → Prediksi R6`, state.chainObservations.r3OppInR5, r3Opp.id)
+              : `<div class="space-y-1 opacity-60">
+                  <div class="text-[11px] font-medium text-slate-400">R5: Lawan R3 bertemu siapa? → R6</div>
+                  <div class="px-3 py-2 rounded-xl bg-slate-950/40 border border-slate-800 text-xs text-slate-500">Menunggu data Ronde 3</div>
+                </div>`
+            }
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      function recordMatch(opponentId) {
+        const opp = getOpponent(opponentId);
+        if (!opp || !opp.alive) return;
+        const r = state.currentRound;
+        state.myMatches[r] = opp.id;
+        state.currentRound = r + 1;
+        saveState();
+        render();
+        showToast(`Ronde ${r} dicatat: melawan ${opp.name}.`, 'success');
+      }
+
+      function undoLastRound() {
+        if (state.currentRound <= 1) return;
+        const prevRound = state.currentRound - 1;
+        delete state.myMatches[prevRound];
+        state.currentRound = prevRound;
+        saveState();
+        render();
+        showToast(`Ronde ${prevRound} dibatalkan.`, 'info');
+      }
+
+      function loadDemoMatch() {
+        state = createDefaultState();
+        const demoNames = [
+          { name: 'RajaNatsu', tag: 'Fairy Tail' },
+          { name: 'FrostKing', tag: 'Frost Rider' },
+          { name: 'GoldRush', tag: 'Scavenger' },
+          { name: 'DawnCarry', tag: 'Dawnbringer' },
+          { name: 'EchoVex', tag: 'Echomancer' },
+          { name: 'MiyaCrit', tag: 'Marksman' },
+          { name: 'TankWall', tag: 'Guardian' }
+        ];
+        state.opponents = demoNames.map((d, idx) => ({
+          id: idx + 1,
+          name: d.name,
+          tag: d.tag,
+          alive: true,
+          eliminatedAtRound: null
+        }));
+        // Simulate Rounds 1-4 completed, now predicting Round 5 via Chain R1 -> R4!
+        state.myMatches = { 1: 1, 2: 4, 3: 2, 4: 6 };
+        state.chainObservations = {
+          r1OppInR2: 2, // RajaNatsu fought FrostKing in R2 -> you fought FrostKing in R3
+          r1OppInR4: 5, // RajaNatsu fought EchoVex in R4 -> predicts EchoVex in R5!
+          r3OppInR5: null
+        };
+        state.currentRound = 5;
+        state.activeTab = 'tracker';
+        saveState();
+        render();
+        showToast('Simulasi Demo Ronde 5 dimuat! Lihat prediksi rantai R1 → R4.', 'success');
+      }
+
+      // Event Listeners
+      document.getElementById('btn-tab-tracker').addEventListener('click', () => {
+        state.activeTab = 'tracker';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-tab-guide').addEventListener('click', () => {
+        state.activeTab = 'guide';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-back-tracker').addEventListener('click', () => {
+        state.activeTab = 'tracker';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-floatee-mode').addEventListener('click', () => {
+        state.floateeMode = !state.floateeMode;
+        if (state.floateeMode) state.floatingMode = false;
+        saveState();
+        render();
+        showToast(state.floateeMode ? 'Mode Floatee aktif: tata letak ringkas untuk jendela kecil.' : 'Mode Floatee dimatikan.', 'info');
+      });
+
+      document.getElementById('btn-float-mode').addEventListener('click', () => {
+        state.floatingMode = !state.floatingMode;
+        state.floatingMinimized = false;
+        saveState();
+        render();
+      });
+
+      const fwEl = document.getElementById('floating-widget');
+      let wasDragged = false;
+
+      fwEl.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-float-bubble')) {
+          if (wasDragged) {
+            wasDragged = false;
+            return;
+          }
+          state.floatingMinimized = !state.floatingMinimized;
+          saveState();
+          render();
+          return;
+        }
+        const tabBtn = e.target.closest('[data-float-tab]');
+        if (tabBtn) {
+          state.floatingTab = tabBtn.getAttribute('data-float-tab');
+          saveState();
+          render();
+          return;
+        }
+        if (e.target.closest('#btn-float-close')) {
+          state.floatingMode = false;
+          saveState();
+          render();
+          return;
+        }
+        if (e.target.closest('#btn-float-undo')) {
+          undoLastRound();
+          return;
+        }
+        if (e.target.closest('#btn-float-demo')) {
+          loadDemoMatch();
+          return;
+        }
+        if (e.target.closest('#btn-float-reset')) {
+          document.getElementById('reset-modal').classList.remove('hidden');
+          return;
+        }
+        const koBtn = e.target.closest('[data-float-ko]');
+        if (koBtn) {
+          const opp = getOpponent(Number(koBtn.getAttribute('data-float-ko')));
+          if (opp) {
+            opp.alive = !opp.alive;
+            if (!opp.alive) {
+              opp.eliminatedAtRound = state.currentRound - 1;
+              state.lastResetRound = Math.max(0, state.currentRound - 1);
+              showToast(`${opp.name} KO! Pool lawan diacak ulang.`, 'warn');
+            } else {
+              opp.eliminatedAtRound = null;
+              showToast(`${opp.name} diaktifkan kembali.`, 'info');
+            }
+            saveState();
+            render();
+          }
+          return;
+        }
+        const recBtn = e.target.closest('[data-float-record]');
+        if (recBtn) {
+          recordMatch(Number(recBtn.getAttribute('data-float-record')));
+        }
+      });
+
+      fwEl.addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-float-name]');
+        if (!inp) return;
+        const opp = getOpponent(Number(inp.getAttribute('data-float-name')));
+        if (opp) {
+          opp.name = inp.value;
+          saveState();
+        }
+      });
+
+      fwEl.addEventListener('change', (e) => {
+        const chainSel = e.target.closest('[data-float-chain]');
+        if (chainSel) {
+          const key = chainSel.getAttribute('data-float-chain');
+          state.chainObservations[key] = chainSel.value ? Number(chainSel.value) : null;
+          saveState();
+          render();
+          return;
+        }
+        const inp = e.target.closest('[data-float-name]');
+        if (inp) {
+          render();
+          return;
+        }
+        const tagSel = e.target.closest('[data-float-tag]');
+        if (tagSel) {
+          const opp = getOpponent(Number(tagSel.getAttribute('data-float-tag')));
+          if (opp) {
+            opp.tag = tagSel.value;
+            saveState();
+            render();
+          }
+        }
+      });
+
+      let dragData = null;
+      fwEl.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('[data-drag-handle]');
+        if (!handle) return;
+        const rect = fwEl.getBoundingClientRect();
+        dragData = {
+          startX: e.clientX,
+          startY: e.clientY,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          moved: false
+        };
+        fwEl.setPointerCapture(e.pointerId);
+      });
+      fwEl.addEventListener('pointermove', (e) => {
+        if (!dragData) return;
+        const dist = Math.hypot(e.clientX - dragData.startX, e.clientY - dragData.startY);
+        if (dist > 6) dragData.moved = true;
+        if (!dragData.moved) return;
+        const maxX = Math.max(8, window.innerWidth - fwEl.offsetWidth - 8);
+        const maxY = Math.max(8, window.innerHeight - fwEl.offsetHeight - 8);
+        const x = Math.min(maxX, Math.max(8, e.clientX - dragData.offsetX));
+        const y = Math.min(maxY, Math.max(8, e.clientY - dragData.offsetY));
+        state.floatPos = { x: Math.round(x), y: Math.round(y) };
+        fwEl.style.left = state.floatPos.x + 'px';
+        fwEl.style.top = state.floatPos.y + 'px';
+        fwEl.style.right = 'auto';
+        fwEl.style.bottom = 'auto';
+      });
+      fwEl.addEventListener('pointerup', () => {
+        if (dragData) {
+          wasDragged = dragData.moved;
+          dragData = null;
+          if (wasDragged) saveState();
+        }
+      });
+
+      document.getElementById('btn-demo').addEventListener('click', loadDemoMatch);
+      document.getElementById('btn-undo').addEventListener('click', undoLastRound);
+
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        resetModal.classList.add('hidden');
+        render();
+        showToast('Pertandingan baru dimulai dari Ronde 1.', 'info');
+      });
+
+      // Delegated events for dynamically rendered controls
+      document.getElementById('record-buttons-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-record-opp]');
+        if (!btn) return;
+        recordMatch(Number(btn.getAttribute('data-record-opp')));
+      });
+
+      document.getElementById('chain-card').addEventListener('change', (e) => {
+        const sel = e.target.closest('[data-chain-key]');
+        if (!sel) return;
+        const key = sel.getAttribute('data-chain-key');
+        const val = sel.value ? Number(sel.value) : null;
+        state.chainObservations[key] = val;
+        saveState();
+        render();
+      });
+
+      const lobbyListEl = document.getElementById('lobby-players-list');
+      lobbyListEl.addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-edit-name]');
+        if (!inp) return;
+        const id = Number(inp.getAttribute('data-edit-name'));
+        const opp = getOpponent(id);
+        if (opp) {
+          opp.name = inp.value;
+          saveState();
+        }
+      });
+
+      lobbyListEl.addEventListener('change', (e) => {
+        const inp = e.target.closest('[data-edit-name]');
+        if (inp) {
+          render();
+          return;
+        }
+        const sel = e.target.closest('[data-edit-tag]');
+        if (sel) {
+          const id = Number(sel.getAttribute('data-edit-tag'));
+          const opp = getOpponent(id);
+          if (opp) {
+            opp.tag = sel.value;
+            saveState();
+            render();
+          }
+        }
+      });
+
+      lobbyListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-ko]');
+        if (!btn) return;
+        const id = Number(btn.getAttribute('data-toggle-ko'));
+        const opp = getOpponent(id);
+        if (!opp) return;
+        opp.alive = !opp.alive;
+        if (!opp.alive) {
+          opp.eliminatedAtRound = state.currentRound - 1;
+          state.lastResetRound = Math.max(0, state.currentRound - 1);
+          showToast(`${opp.name} KO! Pool lawan diacak ulang.`, 'warn');
+        } else {
+          opp.eliminatedAtRound = null;
+          showToast(`${opp.name} diaktifkan kembali.`, 'info');
+        }
+        saveState();
+        render();
+      });
+
+      window.addEventListener('load', render);
+      render();
+    })();
+  </script>
+</body>
+</html>
