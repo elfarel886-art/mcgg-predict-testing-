@@ -815,120 +815,111 @@
           : (pred.candidates.length > 0 ? `${pred.candidates.length} Kandidat` : 'Selesai');
         const primaryId = pred.primary ? pred.primary.opp.id : null;
         const isOpen = !state.floatingMinimized;
-        const fTab = state.floatingTab || 'pred';
+        const fTab = state.floatingTab === 'lobby' ? 'lobby' : 'pred';
 
         const r1Opp = state.myMatches[1] ? getOpponent(state.myMatches[1]) : null;
         const r3Opp = state.myMatches[3] ? getOpponent(state.myMatches[3]) : null;
         const canChain = r1Opp && state.lastResetRound === 0 && alive.length === 7;
 
-        const makeFloatChainSelect = (key, label, value, excludeId) => {
-          const opts = state.opponents
-            .filter(o => o.id !== excludeId)
-            .map(o => `<option value="${o.id}" ${Number(value) === o.id ? 'selected' : ''}>${escapeHtml(o.name)}</option>`)
-            .join('');
-          return `
-            <div class="space-y-1">
-              <label class="block text-[10px] font-medium text-slate-300">${label}</label>
-              <select data-float-chain="${key}" class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-indigo-400">
-                <option value="">-- Belum diamati --</option>
-                ${opts}
-              </select>
-            </div>
-          `;
-        };
+        // Show only the relevant chain prompt for current round using 1-tap buttons (works reliably in Android WebView!)
+        let chainBlockHtml = '';
+        if (canChain) {
+          let activeKey = null;
+          let activeLabel = '';
+          let excludeId = r1Opp.id;
+          if (state.currentRound <= 3) {
+            activeKey = 'r1OppInR2';
+            activeLabel = `R2: ${escapeHtml(r1Opp.name)} lawan siapa? (Prediksi R3)`;
+            excludeId = r1Opp.id;
+          } else if (state.currentRound === 4 || state.currentRound === 5) {
+            activeKey = 'r1OppInR4';
+            activeLabel = `R4: ${escapeHtml(r1Opp.name)} lawan siapa? (Prediksi R5)`;
+            excludeId = r1Opp.id;
+          } else if (state.currentRound === 6 && r3Opp) {
+            activeKey = 'r3OppInR5';
+            activeLabel = `R5: ${escapeHtml(r3Opp.name)} lawan siapa? (Prediksi R6)`;
+            excludeId = r3Opp.id;
+          }
+          if (activeKey) {
+            const selectedVal = Number(state.chainObservations[activeKey] || 0);
+            const choices = state.opponents.filter(o => o.id !== excludeId && o.alive);
+            chainBlockHtml = `
+              <div class="rounded-xl bg-indigo-950/45 border border-indigo-500/35 p-2.5 space-y-2">
+                <div class="text-[11px] font-bold text-indigo-200">${activeLabel}</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${choices.map(o => `
+                    <button type="button" data-float-chain-btn="${activeKey}:${o.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${selectedVal === o.id
+                      ? 'bg-indigo-400 text-slate-950 border-indigo-300 shadow-sm'
+                      : 'bg-slate-900/80 text-slate-200 border-slate-700 hover:bg-slate-800'}">
+                      ${escapeHtml(o.name)}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }
+        }
 
-        const rounds = Object.keys(state.myMatches).map(Number).sort((a, b) => b - a);
+        const recentRounds = Object.keys(state.myMatches).map(Number).sort((a, b) => a - b).slice(-3);
+        const recentLine = recentRounds.length > 0
+          ? recentRounds.map(r => `R${r}: ${escapeHtml(getOpponent(state.myMatches[r])?.name || '-')}`).join(' · ')
+          : 'Belum ada duel tercatat';
 
         let bodyHtml = '';
         if (fTab === 'pred') {
           bodyHtml = `
             <div class="space-y-3">
-              <div class="rounded-xl bg-slate-900/80 border border-amber-500/30 p-2.5 space-y-1">
+              <div class="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 border border-amber-500/35 p-3 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Prediksi R${state.currentRound} · ${escapeHtml(pred.mode)}</span>
-                  <span class="text-[10px] text-slate-400">Creep dilewati</span>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Prediksi Ronde ${state.currentRound}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300">${escapeHtml(pred.mode)}</span>
                 </div>
-                <div class="text-sm font-extrabold text-white truncate">${primaryText}</div>
+                <div class="text-base font-extrabold text-white truncate">${primaryText}</div>
                 <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(pred.reason)}</p>
-                ${pred.candidates.length > 1 ? `
-                  <div class="flex flex-wrap gap-1 pt-1">
-                    ${pred.candidates.map(c => `
-                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 border border-slate-700">
-                        ${escapeHtml(c.opp.name)} ${c.pct}%
-                      </span>
-                    `).join('')}
-                  </div>
-                ` : ''}
               </div>
 
-              ${canChain ? `
-                <div class="rounded-xl bg-indigo-950/35 border border-indigo-500/30 p-2.5 space-y-2">
-                  <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Pola Rantai (Lawan R1: ${escapeHtml(r1Opp.name)})</div>
-                  <div class="grid grid-cols-1 gap-1.5">
-                    ${makeFloatChainSelect('r1OppInR2', `R2: ${escapeHtml(r1Opp.name)} lawan siapa? → R3`, state.chainObservations.r1OppInR2, r1Opp.id)}
-                    ${makeFloatChainSelect('r1OppInR4', `R4: ${escapeHtml(r1Opp.name)} lawan siapa? → R5`, state.chainObservations.r1OppInR4, r1Opp.id)}
-                    ${r3Opp ? makeFloatChainSelect('r3OppInR5', `R5: ${escapeHtml(r3Opp.name)} lawan siapa? → R6`, state.chainObservations.r3OppInR5, r3Opp.id) : ''}
-                  </div>
-                </div>
-              ` : ''}
+              ${chainBlockHtml}
 
               <div class="space-y-1.5">
-                <div class="text-[11px] font-semibold text-slate-300">Catat Lawan R${state.currentRound}:</div>
-                <div class="grid grid-cols-2 gap-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-slate-200">Catat Lawan R${state.currentRound} (PvP):</span>
+                  <span class="text-slate-400">Creep dilewati</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
                   ${alive.length === 0
-                    ? '<div class="col-span-2 text-[11px] text-slate-400 text-center py-1">Lobby selesai</div>'
+                    ? '<div class="col-span-2 text-xs text-slate-400 text-center py-2">Lobby selesai!</div>'
                     : alive.map(o => `
-                      <button type="button" data-float-record="${o.id}" class="px-2.5 py-1.5 rounded-lg border text-left text-xs font-semibold truncate transition ${primaryId === o.id
-                        ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
-                        : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700'}">
-                        ${escapeHtml(o.name)}
+                      <button type="button" data-float-record="${o.id}" class="px-3 py-2.5 rounded-xl border text-left text-xs font-bold truncate transition flex items-center justify-between gap-1 ${primaryId === o.id
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200 hover:bg-amber-500/30'
+                        : 'bg-slate-800/90 border-slate-700 text-slate-100 hover:bg-slate-700'}">
+                        <span class="truncate">${escapeHtml(o.name)}</span>
+                        ${primaryId === o.id ? '<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>' : ''}
                       </button>
                     `).join('')}
                 </div>
               </div>
 
-              <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-800">
-                <button type="button" id="btn-float-undo" ${state.currentRound <= 1 ? 'disabled' : ''} class="flex-1 px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 text-[11px] font-semibold">Undo</button>
-                <button type="button" id="btn-float-demo" class="flex-1 px-2 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 text-[11px] font-semibold">Demo</button>
-                <button type="button" id="btn-float-reset" class="flex-1 px-2 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold">Reset</button>
+              <div class="text-[10px] text-slate-400 truncate px-1">${recentLine}</div>
+
+              <div class="flex items-center gap-2 pt-1 border-t border-slate-800/80">
+                <button type="button" id="btn-float-undo" ${state.currentRound <= 1 ? 'disabled' : ''} class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold">Undo</button>
+                <button type="button" id="btn-float-reset" class="flex-1 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold">Reset</button>
               </div>
-            </div>
-          `;
-        } else if (fTab === 'lobby') {
-          bodyHtml = `
-            <div class="space-y-2">
-              <div class="text-[11px] text-slate-400">Edit nama/sinergi atau klik <strong class="text-rose-300">KO</strong> saat lawan gugur:</div>
-              ${state.opponents.map(opp => `
-                <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-1.5 ${opp.alive ? '' : 'opacity-55'}">
-                  <input type="text" value="${escapeAttr(opp.name)}" data-float-name="${opp.id}" aria-label="Nama ${opp.id}" class="min-w-0 flex-1 bg-slate-950/70 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-white focus:outline-none focus:border-sky-500" />
-                  <select data-float-tag="${opp.id}" aria-label="Sinergi ${opp.id}" class="w-24 bg-slate-950/70 border border-slate-700 rounded-lg px-1.5 py-1 text-[11px] text-amber-300 focus:outline-none">
-                    ${S8_SYNERGY_PRESETS.map(p => `<option value="${escapeAttr(p)}" ${opp.tag === p ? 'selected' : ''}>${p || 'Sinergi'}</option>`).join('')}
-                  </select>
-                  <button type="button" data-float-ko="${opp.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 ${opp.alive ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
-                    ${opp.alive ? 'KO' : 'Hidup'}
-                  </button>
-                </div>
-              `).join('')}
             </div>
           `;
         } else {
           bodyHtml = `
             <div class="space-y-2">
-              <div class="flex items-center justify-between text-[11px] text-slate-400">
-                <span>Riwayat Pertemuan</span>
-                <span>${rounds.length} ronde</span>
-              </div>
-              ${rounds.length === 0
-                ? '<div class="text-xs text-slate-500 text-center py-6">Belum ada ronde tercatat.</div>'
-                : rounds.map(r => {
-                  const opp = getOpponent(state.myMatches[r]);
-                  return `
-                    <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between text-[11px]">
-                      <span class="font-semibold text-white"><span class="text-sky-400 mr-1.5">R${r}</span>${opp ? escapeHtml(opp.name) : '-'}</span>
-                      <span class="text-indigo-300">${getRoundType(r)}</span>
-                    </div>
-                  `;
-                }).join('')}
+              <div class="text-[11px] text-slate-400">Ketuk nama untuk mengubah, tekan <strong class="text-rose-300">KO</strong> jika gugur:</div>
+              ${state.opponents.map(opp => `
+                <div class="p-2 rounded-xl bg-slate-900/85 border border-slate-800 flex items-center gap-2 ${opp.alive ? '' : 'opacity-50'}">
+                  <span class="w-5 h-5 rounded-md bg-slate-800 text-sky-300 text-[10px] font-bold flex items-center justify-center shrink-0">${opp.id}</span>
+                  <input type="text" value="${escapeAttr(opp.name)}" data-float-name="${opp.id}" aria-label="Nama ${opp.id}" class="min-w-0 flex-1 bg-slate-950/70 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-sky-500" />
+                  <button type="button" data-float-ko="${opp.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 ${opp.alive ? 'bg-rose-500/20 text-rose-300 border border-rose-500/35' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'}">
+                    ${opp.alive ? 'KO' : 'Hidup'}
+                  </button>
+                </div>
+              `).join('')}
             </div>
           `;
         }
@@ -936,18 +927,17 @@
         fw.innerHTML = `
           <div class="flex flex-col items-end gap-2.5">
             ${isOpen ? `
-              <div class="glass-card gold-glow rounded-2xl w-80 sm:w-96 border border-amber-400/50 shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
-                <div class="bg-slate-900/95 px-3 py-2 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+              <div class="glass-card gold-glow rounded-2xl w-80 sm:w-96 border border-amber-400/50 shadow-2xl overflow-hidden flex flex-col max-h-[76vh]">
+                <div class="bg-slate-900/95 px-3 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-bold">R${state.currentRound}</span>
-                    <span class="text-[11px] font-bold text-slate-300">${alive.length + 1}/8 Hidup</span>
+                    <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-extrabold">R${state.currentRound}</span>
+                    <span class="text-[11px] font-bold text-slate-300">${alive.length + 1}/8</span>
                   </div>
-                  <div class="flex items-center gap-1">
-                    <button type="button" data-float-tab="pred" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${fTab === 'pred' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Prediksi</button>
-                    <button type="button" data-float-tab="lobby" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${fTab === 'lobby' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Lobby</button>
-                    <button type="button" data-float-tab="history" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${fTab === 'history' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Riwayat</button>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-float-tab="pred" class="px-3 py-1 rounded-lg text-xs font-bold transition ${fTab === 'pred' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Prediksi</button>
+                    <button type="button" data-float-tab="lobby" class="px-3 py-1 rounded-lg text-xs font-bold transition ${fTab === 'lobby' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">Lobby (${alive.length})</button>
                   </div>
-                  <button type="button" id="btn-float-close" title="Matikan Bulatan Mengambang" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                  <button type="button" id="btn-float-close" title="Tutup Mode Mengambang" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -982,31 +972,34 @@
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
                 <i data-lucide="link" class="w-4 h-4"></i>
-                <span>Pelacak Pola Rantai (Ronde 3, 5, 6)</span>
+                <span>Pola Rantai (Ronde 3, 5, 6)</span>
               </h2>
-              <span class="text-[11px] text-slate-400">Opsional · Akurasi Tinggi</span>
+              <span class="text-[11px] text-slate-400">1-Tap</span>
             </div>
             <p class="text-xs text-slate-400 leading-relaxed">
               ${state.lastResetRound > 0 || alive.length < 7
-                ? 'Karena sudah ada pemain yang tereliminasi (KO), pola rantai awal direset dan sistem beralih ke pelacakan pool aktif.'
-                : 'Catat lawan Ronde 1 terlebih dahulu untuk mengaktifkan input cepat Pola Rantai Ronde 3, 5, dan 6.'}
+                ? 'Sudah ada pemain KO—pola rantai awal direset ke pelacakan pool aktif.'
+                : 'Catat lawan Ronde 1 dulu untuk mengaktifkan tombol cepat Pola Rantai R3, R5, dan R6.'}
             </p>
           `;
           return;
         }
 
-        const makeSelect = (key, label, value, excludeId) => {
-          const options = state.opponents
-            .filter(o => o.id !== excludeId)
-            .map(o => `<option value="${o.id}" ${Number(value) === o.id ? 'selected' : ''}>${escapeHtml(o.name)}</option>`)
-            .join('');
+        const makeChipRow = (key, label, value, excludeId) => {
+          const choices = state.opponents.filter(o => o.id !== excludeId && o.alive);
+          const selected = Number(value || 0);
           return `
-            <div class="space-y-1">
-              <label class="block text-[11px] font-medium text-slate-300">${label}</label>
-              <select data-chain-key="${key}" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400">
-                <option value="">-- Belum diamati --</option>
-                ${options}
-              </select>
+            <div class="space-y-1.5 bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-xs font-semibold text-indigo-200">${label}</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${choices.map(o => `
+                  <button type="button" data-chain-btn="${key}:${o.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${selected === o.id
+                    ? 'bg-indigo-400 text-slate-950 border-indigo-300'
+                    : 'bg-slate-950/70 text-slate-200 border-slate-700 hover:bg-slate-800'}">
+                    ${escapeHtml(o.name)}
+                  </button>
+                `).join('')}
+              </div>
             </div>
           `;
         };
@@ -1015,20 +1008,13 @@
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h2 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
               <i data-lucide="link" class="w-4 h-4"></i>
-              <span>Pengamatan Rantai Lawan (Intip Skor Lobby)</span>
+              <span>Pola Rantai (Lawan R1: ${escapeHtml(r1Opp.name)})</span>
             </h2>
-            <span class="text-[11px] text-indigo-200/80 bg-indigo-500/15 px-2 py-0.5 rounded-full">Lawan R1: ${escapeHtml(r1Opp.name)}</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            ${makeSelect('r1OppInR2', `R2: ${escapeHtml(r1Opp.name)} lawan siapa? → Prediksi R3`, state.chainObservations.r1OppInR2, r1Opp.id)}
-            ${makeSelect('r1OppInR4', `R4: ${escapeHtml(r1Opp.name)} lawan siapa? → Prediksi R5`, state.chainObservations.r1OppInR4, r1Opp.id)}
-            ${r3Opp
-              ? makeSelect('r3OppInR5', `R5: ${escapeHtml(r3Opp.name)} lawan siapa? → Prediksi R6`, state.chainObservations.r3OppInR5, r3Opp.id)
-              : `<div class="space-y-1 opacity-60">
-                  <div class="text-[11px] font-medium text-slate-400">R5: Lawan R3 bertemu siapa? → R6</div>
-                  <div class="px-3 py-2 rounded-xl bg-slate-950/40 border border-slate-800 text-xs text-slate-500">Menunggu data Ronde 3</div>
-                </div>`
-            }
+          <div class="space-y-2">
+            ${makeChipRow('r1OppInR2', `R2: ${escapeHtml(r1Opp.name)} lawan siapa? → Prediksi R3`, state.chainObservations.r1OppInR2, r1Opp.id)}
+            ${state.currentRound >= 4 ? makeChipRow('r1OppInR4', `R4: ${escapeHtml(r1Opp.name)} lawan siapa? → Prediksi R5`, state.chainObservations.r1OppInR4, r1Opp.id) : ''}
+            ${(state.currentRound >= 5 && r3Opp) ? makeChipRow('r3OppInR5', `R5: ${escapeHtml(r3Opp.name)} lawan siapa? → Prediksi R6`, state.chainObservations.r3OppInR5, r3Opp.id) : ''}
           </div>
         `;
       }
@@ -1190,6 +1176,15 @@
           }
           return;
         }
+        const chainBtn = e.target.closest('[data-float-chain-btn]');
+        if (chainBtn) {
+          const [key, idStr] = chainBtn.getAttribute('data-float-chain-btn').split(':');
+          const id = Number(idStr);
+          state.chainObservations[key] = state.chainObservations[key] === id ? null : id;
+          saveState();
+          render();
+          return;
+        }
         const recBtn = e.target.closest('[data-float-record]');
         if (recBtn) {
           recordMatch(Number(recBtn.getAttribute('data-float-record')));
@@ -1293,12 +1288,12 @@
         recordMatch(Number(btn.getAttribute('data-record-opp')));
       });
 
-      document.getElementById('chain-card').addEventListener('change', (e) => {
-        const sel = e.target.closest('[data-chain-key]');
-        if (!sel) return;
-        const key = sel.getAttribute('data-chain-key');
-        const val = sel.value ? Number(sel.value) : null;
-        state.chainObservations[key] = val;
+      document.getElementById('chain-card').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chain-btn]');
+        if (!btn) return;
+        const [key, idStr] = btn.getAttribute('data-chain-btn').split(':');
+        const id = Number(idStr);
+        state.chainObservations[key] = state.chainObservations[key] === id ? null : id;
         saveState();
         render();
       });
